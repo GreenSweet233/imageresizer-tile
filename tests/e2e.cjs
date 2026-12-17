@@ -17,7 +17,8 @@ const cleanup = () => { try { ws?.close(); } catch {} try { child?.kill(); } cat
 async function main() {
   const url = 'file:///' + path.join(ROOT, 'index.html').replace(/\\/g, '/');
   const extraArgs = process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : [];
-  child = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-crash-reporter', '--disable-breakpad', ...extraArgs, `--user-data-dir=${profile}`, '--window-size=1440,900', `--remote-debugging-port=${port}`, '--remote-allow-origins=*', url], { stdio: 'ignore', windowsHide: true });
+  const dumpio = process.env.CI ? ['--enable-logging=stderr', '--v=0'] : []; // browser console -> step log on CI
+  child = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-crash-reporter', '--disable-breakpad', ...extraArgs, ...dumpio, `--user-data-dir=${profile}`, '--window-size=1440,900', `--remote-debugging-port=${port}`, '--remote-allow-origins=*', url], { stdio: 'ignore', windowsHide: true });
   let target; for (let i = 0; i < 100; i++) { try { const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); target = list.find(t => t.type === 'page' && t.url.startsWith('file:')); if (target) break; } catch {} await sleep(200); } if (!target) throw Error('Browser did not open the app');
   ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = () => bad(Error('DevTools socket error')); });
   let id = 0; const pending = new Map(), errors = []; ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const p = pending.get(m.id); if (p) { pending.delete(m.id); m.error ? p.reject(Error(JSON.stringify(m.error))) : p.resolve(m.result); } } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value || a.description).join(' ')); };
@@ -106,4 +107,4 @@ async function main() {
   await click('btnMore'); await sleep(80); assert.equal(await ev('document.activeElement.id'), 'btnOpen'); await shot('ui-menu-open.png'); await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 }); await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowDown', code: 'ArrowDown', windowsVirtualKeyCode: 40 }); assert.equal(await ev('document.activeElement.id'), 'btnPaste');
   assert.deepEqual(errors, []); console.log('E2E PASS'); cleanup();
 }
-main().catch(e => { console.error(e.stack || e); cleanup(); process.exitCode = 1; });
+main().catch(e => { console.error('E2E-FAIL', e.stack || e); cleanup(); process.exitCode = 1; });

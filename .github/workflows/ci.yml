@@ -35,8 +35,11 @@ jobs:
           node-version: 22
       # E2E needs a real Chromium/Edge; ubuntu-latest has Chrome preinstalled.
       - name: Browser E2E
-        run: node tests/e2e.cjs
+        run: node tests/e2e.cjs 2>&1 | tee e2e-output.log
         id: e2e
+      - name: Print E2E output tail
+        if: failure()
+        run: tail -n 60 e2e-output.log || true
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
