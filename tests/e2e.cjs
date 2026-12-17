@@ -6,11 +6,12 @@ const ROOT = path.resolve(__dirname, '..'), outDir = path.join(ROOT, 'preview', 
 const BROWSER = process.env.PIXEL_BROWSER || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
 if (!BROWSER) { console.log('SKIP: browser not found'); process.exit(0); }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms)); const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pixelfoundry-e2e-')); const downloads = path.join(profile, 'dl'); fs.mkdirSync(downloads);
-let child, ws; const port = 9400 + Math.floor(Math.random() * 400);
+let child, ws, childSpawnErr = ''; const port = 9400 + Math.floor(Math.random() * 400);
 const cleanup = () => { try { ws?.close(); } catch {} try { child?.kill(); } catch {} setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 3 }); } catch {} }, 500).unref(); };
 async function main() {
   const url = 'file:///' + path.join(ROOT, 'index.html').replace(/\\/g, '/');
-  child = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-crash-reporter', '--disable-breakpad', `--user-data-dir=${profile}`, '--window-size=1440,900', `--remote-debugging-port=${port}`, '--remote-allow-origins=*', url], { stdio: 'ignore', windowsHide: true });
+  const extraArgs = process.platform === 'linux' ? ['--no-sandbox', '--disable-dev-shm-usage'] : [];
+  child = spawn(BROWSER, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-crash-reporter', '--disable-breakpad', ...extraArgs, `--user-data-dir=${profile}`, '--window-size=1440,900', `--remote-debugging-port=${port}`, '--remote-allow-origins=*', url], { stdio: 'ignore', windowsHide: true });
   let target; for (let i = 0; i < 100; i++) { try { const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); target = list.find(t => t.type === 'page' && t.url.startsWith('file:')); if (target) break; } catch {} await sleep(200); } if (!target) throw Error('Browser did not open the app');
   ws = new WebSocket(target.webSocketDebuggerUrl); await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = () => bad(Error('DevTools socket error')); });
   let id = 0; const pending = new Map(), errors = []; ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const p = pending.get(m.id); if (p) { pending.delete(m.id); m.error ? p.reject(Error(JSON.stringify(m.error))) : p.resolve(m.result); } } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map(a => a.value || a.description).join(' ')); };

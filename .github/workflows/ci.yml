@@ -38,12 +38,22 @@ jobs:
         env:
           PIXEL_BROWSER: /usr/bin/google-chrome-stable
         run: node tests/e2e.cjs
+        id: e2e
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-screenshots
           path: preview/*.png
+          if-no-files-found: ignore
+      - name: Upload test log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-log
+          path: |
+            tests/*.log
+            preview/exports/**
           if-no-files-found: ignore
 
   deploy:
