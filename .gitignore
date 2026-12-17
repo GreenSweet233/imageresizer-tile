@@ -1,0 +1,13 @@
+# OS / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# raw pixel dumps (temporary analysis artefacts)
+*.raw.txt
+
+# downloaded test exports
+preview/exports/
+
+# keep the UI screenshots for documentation
+!preview/*.png
