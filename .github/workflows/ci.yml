@@ -35,8 +35,6 @@ jobs:
           node-version: 22
       # E2E needs a real Chromium/Edge; ubuntu-latest has Chrome preinstalled.
       - name: Browser E2E
-        env:
-          PIXEL_BROWSER: /usr/bin/google-chrome-stable
         run: node tests/e2e.cjs
         id: e2e
       - name: Upload screenshots

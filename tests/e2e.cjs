@@ -3,7 +3,13 @@
 'use strict';
 const { spawn } = require('node:child_process'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), assert = require('node:assert/strict');
 const ROOT = path.resolve(__dirname, '..'), outDir = path.join(ROOT, 'preview', 'exports'); fs.mkdirSync(outDir, { recursive: true });
-const BROWSER = process.env.PIXEL_BROWSER || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => fs.existsSync(p));
+let BROWSER = process.env.PIXEL_BROWSER;
+if (!BROWSER || !fs.existsSync(BROWSER)) {
+  const candidates = process.platform === 'win32'
+    ? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe']
+    : ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium-browser', '/usr/bin/chromium', '/snap/bin/chromium', '/usr/bin/microsoft-edge-stable'];
+  BROWSER = candidates.find(p => fs.existsSync(p));
+}
 if (!BROWSER) { console.log('SKIP: browser not found'); process.exit(0); }
 const sleep = (ms) => new Promise(r => setTimeout(r, ms)); const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'pixelfoundry-e2e-')); const downloads = path.join(profile, 'dl'); fs.mkdirSync(downloads);
 let child, ws, childSpawnErr = ''; const port = 9400 + Math.floor(Math.random() * 400);

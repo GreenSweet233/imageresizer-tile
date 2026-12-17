@@ -1,5 +1,8 @@
 # PixelFoundry · 像素工坊
 
+[![CI + Pages](https://github.com/GreenSweet233/imageresizer-tile/actions/workflows/ci.yml/badge.svg)](https://github.com/GreenSweet233/imageresizer-tile/actions/workflows/ci.yml)
+
+
 浏览器本地像素图处理工具：**自动去除背景色 → SuperSaI / xBR 2× 放大 → 清理滤镜产生的半透明像素**，支持把精灵图按 8×8 / 16×16 等图块拆分处理再拼回。
 
 纯前端、零依赖、完全离线：图片只在本机内存中处理，不经过任何网络。打开 `index.html` 即可使用（建议通过本地静态服务器打开，双击 file:// 也能工作）。
